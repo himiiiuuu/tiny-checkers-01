@@ -1,14 +1,10 @@
 import json as J,os,urllib.request as u
-E=0x0F0F0F0F;O=0xF0F0F0F0;F=0xFEFEFEFE;H=0x7F7F7F7F;Y=0xFFFFFFFF;fl=lambda x:(x%4)*2+x//4%2
-A=[[-1]*4 for _ in range(32)]
-for s in range(32):
- r,f=s//4,fl(s)
- for d,(a,b) in enumerate(((1,1),(1,-1),(-1,1),(-1,-1))):
-  x,y=r+a,f+b
-  if 0<=x<8 and 0<=y<8:A[s][d]=x*4+y//2
-RM=[15<<(4*r) for r in range(8)];KV=130;D=(0,3,6,10,14,19,25,0)
+E=0xF0F0F0F;O=0xF0F0F0F0;F=0xFEFEFEFE;H=0x7F7F7F7F;Y=0xFFFFFFFF
 ne=lambda x:(x&E)<<4|(x&O&H)<<5;nw=lambda x:(x&E&F)<<3|(x&O)<<4
 se=lambda x:(x&E)>>4|(x&O&H)>>3;sw=lambda x:(x&E&F)>>5|(x&O)>>4
+DS=(ne,nw,se,sw);KP='06936<936<?9<B?99?B<9?<639<63960';MP='/848000/155247736::7;>>:?@@@000/'
+fl=lambda x:(x%4)*2+x//4%2
+DR=((0,1),(2,3))
 def j(o,p,e,i):return o&i(p)&i(i(e))
 def c(B,W,K,s):
  o=B if s==0 else W;p=W if s==0 else B;e=~(B|W)&Y;n=o&~K;k=o&K;u=0
@@ -17,14 +13,15 @@ def c(B,W,K,s):
  return u&Y
 def d(o,p,k,q,t,s,w,r):
  f=False
- for x in range(4):
-  if not w and((s==0 and x>=2)or(s==1 and x<2)):continue
-  a=A[t][x];u=A[a][x] if a>=0 else -1
-  if a<0 or not p>>a&1 or u<0 or o>>u&1 or p>>u&1:continue
-  v=o^1<<t^1<<u;z=p^1<<a;y=k
-  if k>>t&1:y=k^1<<t^1<<u
-  if not w and((s==0 and u//4==7)or(s==1 and u//4==0)):r.append(q+(u,));f=True;continue
-  f=True;d(v,z,y,q+(u,),u,s,w,r)
+ for x in range(4) if w else DR[s]:
+  a=DS[x](1<<t)&Y
+  if not a or not p&a:continue
+  v=DS[x](a)&Y
+  if not v or o&v or p&v:continue
+  b=a.bit_length()-1;z=v.bit_length()-1;v2=o^1<<t^1<<z;z2=p^1<<b;y=k
+  if k>>t&1:y=k^1<<t^1<<z
+  if not w and z//4==7-7*s:r.append(q+(z,));f=True;continue
+  f=True;d(v2,z2,y,q+(z,),z,s,w,r)
  if not f and len(q)>1:r.append(q)
 def g(B,W,K,s):
  o=B if s==0 else W;p=W if s==0 else B;u=c(B,W,K,s)
@@ -36,27 +33,30 @@ def g(B,W,K,s):
  m=[]
  while o:
   b=o&-o;z=b.bit_length()-1;o^=b;w=(K>>z)&1
-  for x in range(4):
-   if not w and((s==0 and x>=2)or(s==1 and x<2)):continue
-   a=A[z][x]
-   if a>=0 and not (B|W)>>a&1:m.append(((z,a),0))
+  for x in range(4) if w else DR[s]:
+   a=DS[x](1<<z)&Y
+   if a and not (B|W)&a:m.append(((z,a.bit_length()-1),0))
  return m
 def y(B,W,K,s,q):
  o=B if s==0 else W;p=W if s==0 else B;a,e=q[0],q[-1];o^=1<<a^1<<e;w=(K>>a)&1
  if w:K^=1<<a^1<<e
  for x,z in zip(q,q[1:]):
-  if x//4-z//4 in(2,-2):
+  if abs(x-z)>4:
    t=(x//4+z//4)//2*4+(fl(x)+fl(z))//4
    if p>>t&1:p^=1<<t;K&=~(1<<t)
  v=e//4
- if not w and((s==0 and v==7)or(s==1 and v==0)):K|=1<<e
+ if not w and v==7-7*s:K|=1<<e
  return(o,p,K) if s==0 else(p,o,K)
 def v(B,W,K,s):
- a=B&~K;b=W&~K;t=(a.bit_count()-b.bit_count())*100+((B&K).bit_count()-(W&K).bit_count())*KV
- for r in range(8):t+=((a&RM[r]).bit_count()-(b&RM[7-r]).bit_count())*D[r]
+ t=0;m=B
+ while m:
+  z=m&-m;i=z.bit_length()-1;t+=130+ord(KP[i])-54 if K>>i&1 else 100+ord(MP[i])-48;m^=z
+ m=W
+ while m:
+  z=m&-m;i=z.bit_length()-1;t-=130+ord(KP[31-i])-54 if K>>i&1 else 100+ord(MP[31-i])-48;m^=z
  if(B|W).bit_count()<9:t+=t//2
  return t if s==0 else -t
-TT={};ND=[0];LM=[20000];MA=100000
+TT={};ND=[0];LM=[0];MA=100000
 def S(B,W,K,s,e,a,b,p):
  ND[0]+=1
  if ND[0]>LM[0]:raise ValueError
@@ -67,9 +67,15 @@ def S(B,W,K,s,e,a,b,p):
  if e<=0 and not c(B,W,K,s):return v(B,W,K,s)
  M=g(B,W,K,s)
  if not M:return -MA+p
- M=sorted(M,key=lambda q:-(100000*(q[0]==t)+q[1]*1000));be=-MA;bm=M[0][0];aa=a
- for z2,nc in M:
-  B2,W2,K2=y(B,W,K,s,z2);sc=-S(B2,W2,K2,1-s,e-1,-b,-aa,p+1)
+ M.sort(key=lambda q:-((100000*(q[0]==t)+q[1]*1000)))
+ be=-MA;bm=M[0][0];aa=a
+ for i,(z2,nc) in enumerate(M):
+  B2,W2,K2=y(B,W,K,s,z2)
+  if i==0:sc=-S(B2,W2,K2,1-s,e-1,-b,-aa,p+1)
+  else:
+   r=2 if nc==0 and e>=5 and i>=6 else 1 if nc==0 and e>=3 and i>=3 else 0
+   sc=-S(B2,W2,K2,1-s,e-1-r,-aa-1,-aa,p+1)
+   if sc>aa:sc=-S(B2,W2,K2,1-s,e-1,-b,-aa,p+1)
   if sc>be:be=sc;bm=z2
   if sc>aa:aa=sc
   if aa>=b:break
@@ -79,7 +85,7 @@ def R(B,W,K,s,lg,md,lm):
  ND[0]=0;LM[0]=lm;be=lg[0];bs=-MA
  for e in range(1,md+1):
   try:
-   cb=None;cs=-MA
+   cb=None;cs=-MA;lg.sort(key=lambda q:q!=be)
    for q in lg:
     B2,W2,K2=y(B,W,K,s,q);sc=-S(B2,W2,K2,1-s,e-1,-MA,MA,1)
     if sc>cs:cs=sc;cb=q
@@ -89,11 +95,8 @@ def R(B,W,K,s,lg,md,lm):
 def z(t):
  a,b,d=t.split();B=W=K=0
  for i,ch in enumerate(a):
-  if ch in 'bB':B|=1<<i
-  if ch in 'wW':W|=1<<i
-  if ch in 'BW':K|=1<<i
+  k=1<<i;B|=k*(ch in 'bB');W|=k*(ch in 'wW');K|=k*(ch in 'BW')
  return B,W,K,0 if b=='b' else 1,int(d)
-def n(q):return ''.join("abcdefgh"[fl(x)]+str(x//4+1) for x in q)
 def h(m):return tuple((int(m[i+1])-1)*4+(ord(m[i])-97)//2 for i in range(0,len(m),2))
 V=os.environ["MAKEFUN_ENV_URL"]
 def P(a,b):
@@ -108,9 +111,9 @@ while True:
   B,W,K,s,ncp=z(G["position"]);lg=G["legal_moves"];ps=[h(m) for m in lg]
   if len(ps)==1:mv=lg[0];sc=0
   else:
-   np=(B|W).bit_count();lm=3000 if ncp>=30 else(20000,30000,20000)[(np<12)+(np<20)]
-   be,sc=R(B,W,K,s,ps,14,lm);mv=n(be)
-   if sc<-400 and G["plies"]>10:
+   D=dict(zip(ps,lg));np=(B|W).bit_count();lm=3000 if ncp>=30 else(12000,20000,20000)[(np<12)+(np<20)]
+   be,sc=R(B,W,K,s,ps,14,lm);mv=D[be]
+   if sc<-320 and G["plies"]>10:
     G,_=P("/resign",{"game":G["game"]});break
   G2,er=P("/move",{"game":G["game"],"move":mv})
   if G2 is None:G,_=P("/resign",{"game":G["game"]});break
