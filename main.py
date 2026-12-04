@@ -1,3 +1,4 @@
+# v2
 import json as J,os,urllib.request as u
 E=0xF0F0F0F;O=0xF0F0F0F0;F=0xFEFEFEFE;H=0x7F7F7F7F;Y=0xFFFFFFFF
 ne=lambda x:(x&E)<<4|(x&O&H)<<5;nw=lambda x:(x&E&F)<<3|(x&O)<<4
